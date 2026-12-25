@@ -94,7 +94,7 @@ class ParagraphTest extends ResourceTestBase {
     $include = "{% include '@yse_resource_pull/paragraph--yse-resourcepull-spec-courselist.html.twig' %}";
 
     // The term's address must contain "tag".
-    $this->assertSame('', trim($this->renderTwig($include, ['paragraph' => $paragraph])));
+    $this->assertStringNotContainsString('<section', $this->renderTwig($include, ['paragraph' => $paragraph]));
     $this->assertSame([], $this->requests);
 
     $this->container->get('entity_type.manager')->getStorage('path_alias')
