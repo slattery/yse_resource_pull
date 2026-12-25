@@ -2,7 +2,8 @@
 
 namespace Drupal\yse_resource_pull\Twig\Extension;
 
-use GuzzleHttp\Client;
+use Drupal\Core\Config\ConfigFactoryInterface;
+use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Exception\ClientException;
 use GuzzleHttp\Exception\RequestException;
 use GuzzleHttp\Exception\ConnectException;
@@ -14,6 +15,11 @@ use Twig\TwigFunction;
  * Functions provides functions.
  */
 class Functions extends AbstractExtension {
+
+  public function __construct(
+    protected ConfigFactoryInterface $configFactory,
+    protected ClientInterface $httpClient,
+  ) {}
 
   /**
    * Declare your custom twig function here.
@@ -45,7 +51,7 @@ class Functions extends AbstractExtension {
   public function getYseResource(string $type, string $key) {
     if ($type && $key) {
 
-      $config = \Drupal::config('yse_resource_pull.settings');
+      $config = $this->configFactory->get('yse_resource_pull.settings');
       $resource_host   = $config->get('resource_host');
       $resource_path   = $config->get('resource_paths.' . $type);
       $resource_mime   = $config->get('resource_mimes.' . $type);
@@ -59,17 +65,15 @@ class Functions extends AbstractExtension {
           $yse_resources_url .= '?apikey=' . $resource_apikey;
         }
 
-        $guzzle = new Client(
-          ['headers' => [
+        $options = [
+          'headers' => [
             'Content-Type' => 'application/x-www-form-urlencoded',
-            'Accept' => $resource_mime
-          ]
-        ]);
-
-        $req = $yse_resources_url;
+            'Accept' => $resource_mime,
+          ],
+        ];
 
         try {
-          $res = $guzzle->request('GET', $req);
+          $res = $this->httpClient->request('GET', $yse_resources_url, $options);
           $data = $res->getBody()->getContents();
           return $data;
         }
