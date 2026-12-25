@@ -1,8 +1,7 @@
----
-configure: yse_resource_pull.form
-core_version_requirement: '^9 || ^10'
-description: 'This module pulls info from another place that is not exactly Restful.'
 name: 'YSE Resource Pull'
-package: 'YSE Extras'
 type: module
-version: v1.0.6
+description: 'Shows content from a resource server, such as course lists, in Twig templates.'
+package: 'YSE Extras'
+version: v3.0.0
+core_version_requirement: ^11.5
+configure: yse_resource_pull.form

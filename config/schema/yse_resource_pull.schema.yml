@@ -3,18 +3,18 @@ yse_resource_pull.settings:
   label: 'YSE Resource Pull Settings'
   mapping:
     resource_host:
-      type: text
+      type: string
       label: 'YSE Resource Host'
     resource_apikey:
-      type: text
+      type: string
       label: 'YSE Resource API Key'
     resource_paths:
       type: sequence
       label: 'Per-Resource Paths'
       sequence:
-        - type: string
+        type: string
     resource_mimes:
       type: sequence
       label: 'Per-Resource MIME Types'
       sequence:
-        - type: string
+        type: string

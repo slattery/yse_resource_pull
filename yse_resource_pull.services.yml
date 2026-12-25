@@ -1,6 +1,14 @@
 services:
+  logger.channel.yse_resource_pull:
+    parent: logger.channel_base
+    arguments: ['yse_resource_pull']
+  yse_resource_pull.page_cache_response_policy.deny_failed_resources:
+    class: Drupal\yse_resource_pull\PageCache\DenyFailedResources
+    tags:
+      - { name: page_cache_response_policy }
   yse_resource_pull.twig.extension.functions:
     class: Drupal\yse_resource_pull\Twig\Extension\Functions
+    arguments: ['@config.factory', '@http_client', '@renderer', '@logger.channel.yse_resource_pull']
     tags:
       - { name: twig.extension }
   yse_resource_pull.twig.extension.filters:

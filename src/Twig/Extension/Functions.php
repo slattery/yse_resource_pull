@@ -1,89 +1,110 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\yse_resource_pull\Twig\Extension;
 
-use GuzzleHttp\Client;
-use GuzzleHttp\Exception\ClientException;
-use GuzzleHttp\Exception\RequestException;
-use GuzzleHttp\Exception\ConnectException;
+use Drupal\Core\Config\ConfigFactoryInterface;
+use Drupal\Core\Render\RendererInterface;
+use Drupal\yse_resource_pull\PageCache\DenyFailedResources;
+use GuzzleHttp\ClientInterface;
+use GuzzleHttp\Exception\BadResponseException;
+use GuzzleHttp\Exception\TransferException;
+use Psr\Log\LoggerInterface;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 
-
 /**
- * Functions provides functions.
+ * Provides functions for Twig.
  */
 class Functions extends AbstractExtension {
 
   /**
-   * Declare your custom twig function here.
-   *
-   * @return \Twig\TwigFunction[]
-   *   TwigFunction array.
+   * How long a failure is kept before the server is asked again, in seconds.
    */
+  protected const int FAILURE_MAX_AGE = 300;
 
-  public function getFunctions() {
+  public function __construct(
+    protected ConfigFactoryInterface $configFactory,
+    protected ClientInterface $httpClient,
+    protected RendererInterface $renderer,
+    protected LoggerInterface $logger,
+  ) {}
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getFunctions(): array {
     return [
-      new TwigFunction('get_yse_resource',
-        [$this, 'getYseResource'],
-        ['is_safe' => ['html']]
-      ),
+      new TwigFunction('get_yse_resource', [$this, 'getYseResource'], ['is_safe' => ['html']]),
     ];
   }
 
   /**
-   * Provides HTML (should render array).
+   * Gets HTML from the resource server.
    *
    * @param string $type
-   *   courses, rooms, etc.
+   *   The type of resource: a key of the resource_paths setting, such as
+   *   courses_faculty.
    * @param string $key
-   *   arg for resource server query
+   *   The key of the resource, which is added to the end of the path.
    *
-   * @return array|string
-   *   NUll or render array of block.
+   * @return string
+   *   The HTML, an HTML comment if the request failed, or an empty string if
+   *   there is nothing to request.
    */
-  public function getYseResource(string $type, string $key) {
-    if ($type && $key) {
-
-      $config = \Drupal::config('yse_resource_pull.settings');
-      $resource_host   = $config->get('resource_host');
-      $resource_path   = $config->get('resource_paths.' . $type);
-      $resource_mime   = $config->get('resource_mimes.' . $type);
-      $resource_apikey = $config->get('resource_apikey');
-      
-      if ((!empty($resource_host)) && (!empty($resource_path))){
-
-        $yse_resources_url = 'https://' . $resource_host . $resource_path . $key;
-
-        if (!empty($resource_apikey)){
-          $yse_resources_url .= '?apikey=' . $resource_apikey;
-        }
-
-        $guzzle = new Client(
-          ['headers' => [
-            'Content-Type' => 'application/x-www-form-urlencoded',
-            'Accept' => $resource_mime
-          ]
-        ]);
-
-        $req = $yse_resources_url;
-
-        try {
-          $res = $guzzle->request('GET', $req);
-          $data = $res->getBody()->getContents();
-          return $data;
-        }
-        catch (ConnectException $e) {
-          return '<-- Courses 4xx -->';
-        }
-        catch (RequestException $e) {
-          return '<-- Courses 4xx -->';
-        }
-        catch (ClientException $e) {
-          return '<-- Courses 4xx -->';
-        }
-      }
+  public function getYseResource(string $type, string $key): string {
+    if (!$type || !$key) {
+      return '';
     }
-    return '';
+
+    $config = $this->configFactory->get('yse_resource_pull.settings');
+    $host = $config->get('resource_host');
+    $path = $config->get('resource_paths.' . $type);
+    if (empty($host) || empty($path)) {
+      return '';
+    }
+
+    $url = 'https://' . $host . $path . $key;
+    $apikey = $config->get('resource_apikey');
+    if (!empty($apikey)) {
+      $url .= '?apikey=' . $apikey;
+    }
+
+    try {
+      return $this->httpClient->request('GET', $url, [
+        'headers' => [
+          'Content-Type' => 'application/x-www-form-urlencoded',
+          'Accept' => $config->get('resource_mimes.' . $type) ?: 'text/html',
+        ],
+      ])->getBody()->getContents();
+    }
+    catch (TransferException $e) {
+      // The exception's message is not logged: it contains the API key.
+      $this->logger->error('Could not get the resource %key of type %type: @reason.', [
+        '%key' => $key,
+        '%type' => $type,
+        '@reason' => $e instanceof BadResponseException ? 'the server answered with status ' . $e->getResponse()->getStatusCode() : 'no valid answer from the server',
+      ]);
+      $this->limitCaching();
+      return '<!-- Courses 4xx -->';
+    }
   }
+
+  /**
+   * Makes sure that the page being rendered does not keep a failure for long.
+   */
+  protected function limitCaching(): void {
+    if ($this->renderer->hasRenderContext()) {
+      // Rendering an array without content only adds its cache metadata.
+      $build = [
+        '#cache' => [
+          'tags' => [DenyFailedResources::CACHE_TAG],
+          'max-age' => self::FAILURE_MAX_AGE,
+        ],
+      ];
+      $this->renderer->render($build);
+    }
+  }
+
 }

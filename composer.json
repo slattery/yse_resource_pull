@@ -1,6 +1,10 @@
 {
   "name": "slattery/yse_resource_pull",
-  "description": "Grab content from resource server",
+  "description": "Shows content from a resource server, such as course lists, in Twig templates.",
   "type": "drupal-custom-module",
-  "license": "GPL-2.0-or-later"
+  "license": "GPL-2.0-or-later",
+  "require": {
+    "php": ">=8.3",
+    "drupal/core": "^11.5"
+  }
 }
