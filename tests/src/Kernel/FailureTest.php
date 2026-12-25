@@ -8,6 +8,7 @@ use ColinODell\PsrTestLogger\TestLogger;
 use Drupal\Core\PageCache\RequestPolicyInterface;
 use Drupal\Core\Url;
 use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Exception\RequestException;
 use GuzzleHttp\Psr7\Request as ServerRequest;
 use GuzzleHttp\Psr7\Response;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -44,13 +45,13 @@ class FailureTest extends ResourceTestBase {
    * Tests that a failure is hidden from visitors, and logged without the key.
    */
   #[DataProvider('failures')]
-  public function testHiddenAndLogged(?int $status, string $reason): void {
+  public function testHiddenAndLogged(int|string $failure, string $reason): void {
     $logger = new TestLogger();
     $this->container->get('logger.factory')->addLogger($logger);
     $this->config('yse_resource_pull.settings')->set('resource_apikey', 'secret')->save();
-    $this->server->append($status
-      ? new Response($status)
-      : new ConnectException('Timed out: ?apikey=secret', new ServerRequest('GET', '/')));
+    $this->server->append(is_int($failure)
+      ? new Response($failure)
+      : new $failure('Failed: ?apikey=secret', new ServerRequest('GET', '/')));
 
     $this->assertSame('<!-- Courses 4xx -->', $this->renderTwig("{{ get_yse_resource('courses_full', 'a-key') }}"));
     $this->assertCount(1, $logger->records);
@@ -63,13 +64,14 @@ class FailureTest extends ResourceTestBase {
   }
 
   /**
-   * Provides status codes, NULL for no connection, and the reason that is logged.
+   * Provides status codes or exceptions, and the reason that is logged.
    */
   public static function failures(): array {
     return [
       'not found' => [404, 'the server answered with status 404'],
       'server error' => [500, 'the server answered with status 500'],
-      'no connection' => [NULL, 'no valid answer from the server'],
+      'no connection' => [ConnectException::class, 'no valid answer from the server'],
+      'no response' => [RequestException::class, 'no valid answer from the server'],
     ];
   }
 
@@ -100,7 +102,7 @@ class FailureTest extends ResourceTestBase {
     $this->server->append(new Response(500), new Response(200, [], 'Hydrology'));
 
     // The second page uses the stored failure, without asking the server.
-    foreach ([1, 2] as $ignored) {
+    for ($i = 0; $i < 2; $i++) {
       [$html, $cache] = $this->getPage();
       $this->assertStringContainsString('<!-- Courses 4xx -->', $html);
       $this->assertNotSame('HIT', $cache);

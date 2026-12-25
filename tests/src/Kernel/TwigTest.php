@@ -57,6 +57,16 @@ class TwigTest extends ResourceTestBase {
   }
 
   /**
+   * Tests a resource type that was added without a MIME type.
+   */
+  public function testTypeWithoutMimeType(): void {
+    $this->config('yse_resource_pull.settings')->set('resource_paths.rooms', '/rooms/')->save();
+    $this->server->append(new Response(200, [], 'ok'));
+    $this->assertSame('ok', $this->renderTwig("{{ get_yse_resource('rooms', 'a-key') }}"));
+    $this->assertSame('text/html', $this->requests[0]['request']->getHeaderLine('Accept'));
+  }
+
+  /**
    * Tests that nothing is requested or shown when something is missing.
    */
   public function testNothingToRequest(): void {

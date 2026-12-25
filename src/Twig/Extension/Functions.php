@@ -8,7 +8,7 @@ use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Render\RendererInterface;
 use Drupal\yse_resource_pull\PageCache\DenyFailedResources;
 use GuzzleHttp\ClientInterface;
-use GuzzleHttp\Exception\RequestException;
+use GuzzleHttp\Exception\BadResponseException;
 use GuzzleHttp\Exception\TransferException;
 use Psr\Log\LoggerInterface;
 use Twig\Extension\AbstractExtension;
@@ -75,17 +75,16 @@ class Functions extends AbstractExtension {
       return $this->httpClient->request('GET', $url, [
         'headers' => [
           'Content-Type' => 'application/x-www-form-urlencoded',
-          'Accept' => $config->get('resource_mimes.' . $type),
+          'Accept' => $config->get('resource_mimes.' . $type) ?: 'text/html',
         ],
       ])->getBody()->getContents();
     }
     catch (TransferException $e) {
       // The exception's message is not logged: it contains the API key.
-      $response = $e instanceof RequestException ? $e->getResponse() : NULL;
       $this->logger->error('Could not get the resource %key of type %type: @reason.', [
         '%key' => $key,
         '%type' => $type,
-        '@reason' => $response ? 'the server answered with status ' . $response->getStatusCode() : 'no valid answer from the server',
+        '@reason' => $e instanceof BadResponseException ? 'the server answered with status ' . $e->getResponse()->getStatusCode() : 'no valid answer from the server',
       ]);
       $this->limitCaching();
       return '<!-- Courses 4xx -->';
