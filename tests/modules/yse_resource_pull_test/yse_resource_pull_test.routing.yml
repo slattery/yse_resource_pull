@@ -1,0 +1,6 @@
+yse_resource_pull_test.page:
+  path: '/yse-resource-pull-test'
+  defaults:
+    _controller: '\Drupal\yse_resource_pull_test\Controller\TestController::page'
+  requirements:
+    _access: 'TRUE'

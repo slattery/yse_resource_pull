@@ -1,0 +1,7 @@
+name: 'YSE Resource Pull test'
+type: module
+description: 'Provides a page that shows a resource.'
+package: Testing
+core_version_requirement: ^11.5
+dependencies:
+  - yse_resource_pull:yse_resource_pull

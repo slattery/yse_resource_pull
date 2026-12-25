@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\yse_resource_pull\Twig\Extension;
 
 use Twig\Extension\AbstractExtension;
@@ -22,8 +24,8 @@ class Filters extends AbstractExtension {
   /**
    * Strips HTML from a string.
    *
-   * @param string $string
-   *.  The HTML content.
+   * @param string $html
+   *   The HTML content.
    *
    * @return string
    *   The clean string.

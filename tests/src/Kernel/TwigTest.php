@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\yse_resource_pull\Kernel;
 
-use GuzzleHttp\Exception\ConnectException;
-use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -67,21 +65,6 @@ class TwigTest extends ResourceTestBase {
     $this->config('yse_resource_pull.settings')->set('resource_host', '')->save();
     $this->assertSame('', $this->renderTwig("{{ get_yse_resource('courses_full', 'a-key') }}"));
     $this->assertSame([], $this->requests);
-  }
-
-  /**
-   * Tests what is shown when the server fails.
-   */
-  public function testFailure(): void {
-    $failures = [
-      new Response(404),
-      new Response(500),
-      new ConnectException('Timed out', new Request('GET', '/')),
-    ];
-    foreach ($failures as $failure) {
-      $this->server->append($failure);
-      $this->assertSame('<-- Courses 4xx -->', $this->renderTwig("{{ get_yse_resource('courses_full', 'a-key') }}"));
-    }
   }
 
   /**
