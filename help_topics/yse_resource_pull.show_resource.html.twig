@@ -1,0 +1,18 @@
+---
+label: 'Showing content from a resource server'
+top_level: true
+---
+{% set settings_url = render_var(url('yse_resource_pull.form')) %}
+<h2>{% trans %}Goal{% endtrans %}</h2>
+<p>{% trans %}Show content from another server, such as a list of courses, on pages of this site.{% endtrans %}</p>
+<h2>{% trans %}Connecting to the server{% endtrans %}</h2>
+<ol>
+  <li>{% trans %}Go to the <a href="{{ settings_url }}">YSE Resource Host and Path settings</a> page.{% endtrans %}</li>
+  <li>{% trans %}Enter the server's host name, without <em>https://</em> or a path, and the API key if the server needs one.{% endtrans %}</li>
+  <li>{% trans %}Save the settings, and clear the caches so that pages use them.{% endtrans %}</li>
+</ol>
+<h2>{% trans %}Showing the content{% endtrans %}</h2>
+<p>{% trans %}Use the function <code>get_yse_resource</code> in one of the theme's templates. The module's README has examples.{% endtrans %}</p>
+<h2>{% trans %}Updating the content{% endtrans %}</h2>
+<p>{% trans %}Pages keep the content they fetched. To fetch it again, save the page or clear the caches.{% endtrans %}</p>
+<p>{% trans %}If the server fails, the page shows nothing in that place and the failure is logged. The server is asked again after 5 minutes.{% endtrans %}</p>
